@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block content %}
+
+<h3>Admin Panel</h3>
+
+<table class="table table-dark table-hover">
+<tr>
+  <th>User</th>
+  <th>Cash</th>
+  <th>Admin</th>
+  <th>Action</th>
+</tr>
+
+{% for user in users %}
+<tr>
+  <td>{{ user.username }}</td>
+  <td>${{ user.cash }}</td>
+  <td>{{ user.is_admin }}</td>
+  <td>
+    <a href="/admin/reset/{{user.id}}" class="btn btn-sm btn-danger">
+      Reset
+    </a>
+  </td>
+</tr>
+{% endfor %}
+</table>
+
+{% endblock %}

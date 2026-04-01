@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="row">
+
+  <!-- LEFT: CHART -->
+  <div class="col-md-8">
+    <h3>{{ symbol }} <span class="text-info">${{ price }}</span></h3>
+
+    <div class="btn-group mb-3">
+      <button class="btn btn-outline-light" onclick="loadChart('1d')">1D</button>
+      <button class="btn btn-outline-light" onclick="loadChart('1w')">1W</button>
+      <button class="btn btn-outline-light" onclick="loadChart('1m')">1M</button>
+      <button class="btn btn-outline-light" onclick="loadChart('3m')">3M</button>
+      <button class="btn btn-outline-light" onclick="loadChart('1y')">1Y</button>
+    </div>
+
+    <canvas id="chart" height="120"></canvas>
+  </div>
+
+  <!-- RIGHT: TRADE PANEL -->
+  <div class="col-md-4">
+    <div class="card p-4">
+      <h5>Trade {{ symbol }}</h5>
+
+      <p>Owned: {{ shares_owned }} shares</p>
+
+      <form method="POST" action="/dashboard">
+        <input type="hidden" name="symbol" value="{{ symbol }}">
+        <input name="shares" type="number" step="0.01"
+               class="form-control mb-3 bg-dark text-light"
+               placeholder="Shares">
+
+        <div class="d-grid gap-2">
+          <button name="action" value="buy" class="btn btn-success">
+            Buy
+          </button>
+          <button name="action" value="sell" class="btn btn-danger">
+            Sell
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+
+let chart;
+
+async function loadChart(range){
+  const res = await fetch(`/api/chart/{{symbol}}/${range}`);
+  const data = await res.json();
+
+  if(chart) chart.destroy();
+
+  chart = new Chart(document.getElementById("chart"), {
+    type: 'line',
+    data: {
+      labels: data.labels,
+      datasets: [{
+        label: "{{symbol}}",
+        data: data.prices,
+        borderColor: '#00ff99',
+        backgroundColor: 'rgba(0,255,153,0.1)',
+        tension: 0.3,
+        fill: true
+      }]
+    },
+    options:{
+      plugins:{legend:{display:false}},
+      scales:{
+        x:{display:false},
+        y:{grid:{color:"#30363d"}}
+      }
+    }
+  });
+}
+
+loadChart("1m");
+
+</script>
+
+{% endblock %}

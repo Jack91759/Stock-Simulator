@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block content %}
+
+<h2>Leaderboard</h2>
+
+<table class="table table-dark">
+  <tr>
+    <th>Rank</th>
+    <th>User</th>
+    <th>Total Value</th>
+  </tr>
+  {% for user in rankings %}
+  <tr>
+    <td>{{ loop.index }}</td>
+    <td>{{ user[0] }}</td>
+    <td>${{ user[1] }}</td>
+  </tr>
+  {% endfor %}
+</table>
+
+{% endblock %}

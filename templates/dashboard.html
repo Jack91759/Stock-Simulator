@@ -1,0 +1,440 @@
+{% extends "base.html" %}
+{% block content %}
+
+<style>
+
+/* ---------- Animated Background ---------- */
+
+body{
+    color:white !important;
+    background:#0a0a0a;
+    overflow-x:hidden;
+}
+
+/* gradient glow */
+body::before{
+    content:"";
+    position:fixed;
+    width:200%;
+    height:200%;
+    background:
+        radial-gradient(circle at 20% 30%, #00ff99 0%, transparent 40%),
+        radial-gradient(circle at 80% 70%, #0099ff 0%, transparent 40%),
+        radial-gradient(circle at 60% 10%, #9966ff 0%, transparent 35%);
+    animation:moveBackground 20s linear infinite;
+    z-index:-2;
+    opacity:.25;
+}
+
+@keyframes moveBackground{
+    0%{transform:translate(0,0)}
+    50%{transform:translate(-10%,-10%)}
+    100%{transform:translate(0,0)}
+}
+
+/* particles */
+
+canvas#particles{
+    position:fixed;
+    top:0;
+    left:0;
+    width:100%;
+    height:100%;
+    z-index:-1;
+}
+
+/* ---------- Cards ---------- */
+
+.card{
+    background:rgba(25,25,25,.65);
+    backdrop-filter:blur(10px);
+    border:1px solid rgba(255,255,255,.05);
+    border-radius:14px;
+}
+
+/* ---------- Table ---------- */
+
+.table{
+    color:white !important;
+}
+
+.text-muted{
+    color:#b5b5b5 !important;
+}
+
+/* ---------- Chart ---------- */
+
+.chart-container{
+    position:relative;
+    width:100%;
+    max-width:350px;
+    height:350px;
+    margin:0 auto;
+}
+
+/* ---------- Price Colors ---------- */
+
+.text-success{
+    color:#00ff99 !important;
+}
+
+.text-danger{
+    color:#ff4d6d !important;
+}
+
+/* ---------- Responsive ---------- */
+
+@media(max-width:992px){
+
+.row.mb-5{
+flex-direction:column
+}
+
+.chart-container{
+max-width:280px;
+height:280px;
+margin-bottom:30px
+}
+
+}
+
+</style>
+
+<canvas id="particles"></canvas>
+
+<div class="row mb-5 align-items-center">
+
+<div class="col-md-6">
+
+<h3 class="mb-3">
+Welcome, {{ current_user.username }}
+</h3>
+
+<form method="GET" action="/stock" class="mb-3">
+
+<div class="input-group">
+
+<input name="symbol"
+class="form-control form-control-lg bg-dark text-light"
+placeholder="Search stock (AAPL, TSLA, NVDA...)"
+required>
+
+<button class="btn btn-info">
+Search
+</button>
+
+</div>
+
+</form>
+
+</div>
+
+
+<div class="col-md-6">
+
+<div class="d-flex align-items-center justify-content-center gap-5">
+
+<div class="chart-container">
+<canvas id="allocationChart"></canvas>
+</div>
+
+<div class="text-start">
+
+<h6 class="text-muted mb-1">
+Total Value
+</h6>
+
+<h2 id="total">
+${{ total }}
+</h2>
+
+<span id="daily"
+class="{% if daily_return >= 0 %}text-success{% else %}text-danger{% endif %}">
+{{ daily_return }}%
+</span>
+
+<div class="mt-4">
+
+<h6 class="text-muted">
+Current Cash
+</h6>
+
+<h4 id="cash">
+${{ cash }}
+</h4>
+
+</div>
+
+</div>
+
+</div>
+
+</div>
+
+</div>
+
+
+<div class="card p-4 mb-4">
+
+<h5>
+Open Positions
+</h5>
+
+<table class="table table-dark table-hover align-middle">
+
+<tr>
+<th>Symbol</th>
+<th>Shares</th>
+<th>Price</th>
+<th>Value</th>
+<th>Change</th>
+<th></th>
+</tr>
+
+{% for stock in holdings %}
+
+<tr id="row-{{ stock.symbol }}">
+
+<td>
+<strong>{{ stock.symbol }}</strong>
+</td>
+
+<td>{{ stock.shares }}</td>
+
+<td id="price-{{ stock.symbol }}">
+${{ stock.price }}
+</td>
+
+<td id="value-{{ stock.symbol }}">
+${{ stock.value }}
+</td>
+
+<td id="change-{{ stock.symbol }}">
+0%
+</td>
+
+<td>
+<a href="/stock/{{ stock.symbol }}"
+class="btn btn-sm btn-outline-info">
+Trade
+</a>
+</td>
+
+</tr>
+
+{% endfor %}
+
+</table>
+
+</div>
+
+
+<div class="card p-4 mb-4">
+
+<h4>
+Recent Transactions
+</h4>
+
+<table class="table table-dark">
+
+<tr>
+<th>Time</th>
+<th>Symbol</th>
+<th>Shares</th>
+<th>Price</th>
+</tr>
+
+{% for tx in transactions %}
+
+<tr>
+
+<td>{{ tx.timestamp }}</td>
+<td>{{ tx.symbol }}</td>
+<td>{{ tx.shares }}</td>
+<td>${{ tx.price }}</td>
+
+</tr>
+
+{% endfor %}
+
+</table>
+
+</div>
+
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<script>
+
+/* ---------- Chart ---------- */
+
+const ctx = document.getElementById('allocationChart')
+
+let allocationChart = new Chart(ctx,{
+type:'doughnut',
+data:{
+labels:[
+{% for stock in holdings %}
+"{{ stock.symbol }}",
+{% endfor %}
+"Cash"
+],
+datasets:[{
+data:[
+{% for stock in holdings %}
+{{ stock.value }},
+{% endfor %}
+{{ cash }}
+],
+backgroundColor:[
+'#00ff99',
+'#00ccff',
+'#ffcc00',
+'#ff6699',
+'#9966ff',
+'#ff884d',
+'#00ffaa',
+'#0099ff'
+],
+borderWidth:0
+}]
+},
+options:{
+responsive:true,
+maintainAspectRatio:false,
+cutout:'70%',
+plugins:{
+legend:{
+position:'right',
+labels:{
+color:'white',
+padding:15,
+boxWidth:15
+}
+}
+}
+}
+})
+
+
+/* ---------- Live Price Updates ---------- */
+
+let previousPrices={}
+
+setInterval(async()=>{
+
+const res=await fetch("/api/live")
+const data=await res.json()
+
+document.querySelector("#total").innerText="$"+data.total.toFixed(2)
+
+const dailyEl=document.querySelector("#daily")
+
+dailyEl.innerText=data.daily.toFixed(2)+"%"
+
+dailyEl.classList.remove("text-success","text-danger")
+
+dailyEl.classList.add(
+data.daily>=0?"text-success":"text-danger"
+)
+
+document.querySelector("#cash").innerText="$"+data.cash.toFixed(2)
+
+let newData=[]
+
+for(let symbol in data.holdings){
+
+newData.push(data.holdings[symbol].value)
+
+const priceEl=document.querySelector(`#price-${symbol}`)
+const valueEl=document.querySelector(`#value-${symbol}`)
+const changeEl=document.querySelector(`#change-${symbol}`)
+
+const currentPrice=data.holdings[symbol].price
+
+if(!(symbol in previousPrices)){
+previousPrices[symbol]=currentPrice
+}
+
+const previousPrice=previousPrices[symbol]
+
+let change=((currentPrice-previousPrice)/previousPrice)*100
+
+previousPrices[symbol]=currentPrice
+
+changeEl.innerText=
+(change>=0?"+":"")+change.toFixed(2)+"%"
+
+changeEl.classList.remove("text-success","text-danger")
+
+changeEl.classList.add(
+change>=0?"text-success":"text-danger"
+)
+
+priceEl.innerText="$"+currentPrice.toFixed(2)
+
+valueEl.innerText="$"+data.holdings[symbol].value.toFixed(2)
+
+}
+
+newData.push(data.cash)
+
+allocationChart.data.datasets[0].data=newData
+
+allocationChart.update()
+
+},10000)
+
+
+
+/* ---------- Particle Background ---------- */
+
+const canvas=document.getElementById("particles")
+
+const ctxParticles=canvas.getContext("2d")
+
+canvas.width=window.innerWidth
+canvas.height=window.innerHeight
+
+let particles=[]
+
+for(let i=0;i<70;i++){
+
+particles.push({
+x:Math.random()*canvas.width,
+y:Math.random()*canvas.height,
+r:Math.random()*2,
+dx:(Math.random()-.5)*.5,
+dy:(Math.random()-.5)*.5
+})
+
+}
+
+function animateParticles(){
+
+ctxParticles.clearRect(0,0,canvas.width,canvas.height)
+
+particles.forEach(p=>{
+
+p.x+=p.dx
+p.y+=p.dy
+
+if(p.x<0||p.x>canvas.width)p.dx*=-1
+if(p.y<0||p.y>canvas.height)p.dy*=-1
+
+ctxParticles.beginPath()
+ctxParticles.arc(p.x,p.y,p.r,0,Math.PI*2)
+ctxParticles.fillStyle="rgba(255,255,255,.15)"
+ctxParticles.fill()
+
+})
+
+requestAnimationFrame(animateParticles)
+
+}
+
+animateParticles()
+
+</script>
+
+{% endblock %}
